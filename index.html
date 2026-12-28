@@ -9,12 +9,9 @@
 [hidden] { display: none !important; }
 body { font-family: Arial, "Microsoft JhengHei", sans-serif; background: #f0f4f8; color: #222; padding: 24px 16px; }
 .page { max-width: 620px; margin: 0 auto; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.1); padding: 0 24px 28px; }
-header { position: sticky; top: 0; z-index: 5; background: #fff; padding-top: 16px; margin-bottom: 18px; border-radius: 10px 10px 0 0; }
+header { padding-top: 18px; margin-bottom: 14px; border-bottom: 2px solid #e8f0fe; }
 h1 { margin-bottom: 10px; font-size: 26px; color: #1a73e8; line-height: 1.3; }
 .demo { background: #fff4ce; color: #6b4e00; font-size: 13px; padding: 8px 10px; border-radius: 5px; margin-bottom: 8px; }
-.tabs { display: flex; border-bottom: 2px solid #e8f0fe; }
-.tabs button { flex: 1; min-height: 48px; padding: 6px; border: 0; background: none; font: inherit; font-weight: bold; color: #5f6368; border-bottom: 3px solid transparent; margin-bottom: -2px; cursor: pointer; }
-.tabs button[aria-selected=true] { color: #1a73e8; border-color: #1a73e8; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .field { margin-bottom: 14px; min-width: 0; }
 label, legend { display: block; font-size: 14px; font-weight: bold; color: #333; margin-bottom: 5px; }
@@ -31,10 +28,12 @@ textarea { min-height: 84px; resize: vertical; }
 #listMsg.msg { margin: 0 0 12px; }
 .msg.ok { background: #e6f4ea; color: #137333; }
 .msg.err { background: #fce8e6; color: #b3261e; }
-.filters { display: flex; gap: 8px; margin-bottom: 12px; }
-.filters button { flex: 1; min-height: 46px; padding: 5px; border: 1px solid #ccc; border-radius: 5px; background: #fff; font: inherit; font-size: 14px; cursor: pointer; }
-.filters button[aria-pressed=true] { background: #e8f0fe; border-color: #1a73e8; color: #174ea6; font-weight: bold; }
-.tools { display: flex; gap: 8px; margin-bottom: 14px; }
+.list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+h2 { font-size: 19px; color: #222; }
+#view-new h2 { margin-bottom: 14px; }
+#openForm { margin-bottom: 18px; }
+#toggleDone { margin: 4px 0 14px; }
+.tools { display: flex; gap: 8px; flex: 1; max-width: 300px; }
 .tools select { flex: 1; min-width: 0; }
 .case { border: 1px solid #dadce0; border-radius: 8px; padding: 14px; margin-bottom: 12px; }
 .case.new { border-color: #1a73e8; box-shadow: 0 0 0 2px #d2e3fc; }
@@ -51,6 +50,19 @@ textarea { min-height: 84px; resize: vertical; }
 .actions { display: flex; gap: 8px; }
 .actions .btn { flex: 1; }
 .empty { text-align: center; color: #555; padding: 32px 10px; line-height: 1.6; }
+@media (min-width: 861px) {
+  .page { max-width: 1080px; }
+  .layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px; align-items: start; }
+  #view-new { position: sticky; top: 16px; }
+  #view-new .row { grid-template-columns: 1fr; gap: 0; }
+  #openForm, #closeForm { display: none; }
+}
+@media (max-width: 860px) {
+  #view-new:not(.open) form, #view-new:not(.open) h2 { display: none; }
+  #view-new.open #openForm { display: none; }
+  #view-new.open { padding-bottom: 22px; margin-bottom: 20px; border-bottom: 2px solid #e8f0fe; }
+  #closeForm { margin-top: 10px; }
+}
 @media (max-width: 540px) {
   body { padding: 0; background: #fff; }
   .page { padding: 0 16px 28px; box-shadow: none; border-radius: 0; }
@@ -63,13 +75,12 @@ textarea { min-height: 84px; resize: vertical; }
   <header>
     <h1>工程檢修派工</h1>
     <div class="demo" id="demo" hidden>預覽版：以下為示範資料，重新整理後就會還原</div>
-    <div class="tabs" role="tablist">
-      <button role="tab" id="tab-new" aria-controls="view-new" aria-selected="true">立案</button>
-      <button role="tab" id="tab-list" aria-controls="view-list" aria-selected="false">案件近況</button>
-    </div>
   </header>
 
-  <section id="view-new" role="tabpanel" aria-labelledby="tab-new">
+  <div class="layout">
+  <section id="view-new">
+    <button class="btn wide" id="openForm">＋ 我要立案</button>
+    <h2>立案</h2>
     <form id="form" novalidate>
       <div class="row">
         <div class="field"><label for="department">部門 <span class="req">*</span></label>
@@ -86,19 +97,26 @@ textarea { min-height: 84px; resize: vertical; }
           <select id="target"><option value="">-- 請選擇</option></select></div>
       </div>
       <button class="btn wide" id="submit">送出</button>
+      <button type="button" class="btn line wide" id="closeForm">收起</button>
       <div id="formMsg" role="status"></div>
     </form>
   </section>
 
-  <section id="view-list" role="tabpanel" aria-labelledby="tab-list" hidden>
-    <div class="filters" id="filters"></div>
-    <div class="tools">
-      <select id="deptFilter" aria-label="部門"><option value="">全部部門</option></select>
-      <button class="btn line" id="reload">更新</button>
+  <section id="view-list">
+    <div class="list-head">
+      <h2 id="openTitle">進行中</h2>
+      <div class="tools">
+        <select id="deptFilter" aria-label="部門"><option value="">全部部門</option></select>
+        <button class="btn line" id="reload">更新</button>
+      </div>
     </div>
     <div id="listMsg" role="status"></div>
-    <div id="cases"></div>
+    <div id="cases"><div class="empty">載入中...</div></div>
+    <button class="btn line wide" id="toggleDone" hidden></button>
+    <div id="doneCases" hidden></div>
+    <button class="btn line wide" id="moreDone" hidden></button>
   </section>
+  </div>
 </main>
 
 <script>
@@ -106,7 +124,8 @@ textarea { min-height: 84px; resize: vertical; }
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbxk-NmNzLiCRGjjFrEcNxjGkzbEAewzq7v0dA5RmAnTP4FK3Wz9DDP7cQG0gTyyeUgD/exec';
 
 var $ = function (id) { return document.getElementById(id); };
-var state = { config: { departments: [], staff: [] }, cases: [], status: 'open', openId: null, newId: null };
+var DONE_PAGE = 20; // 已結案一次顯示幾筆
+var state = { config: { departments: [], staff: [] }, cases: [], showDone: false, doneLimit: DONE_PAGE, openId: null, newId: null };
 var pendingId = null; // 同一張單重送時沿用同一個 id，後端可據此避免重複立案
 
 function el(tag, cls, text) {
@@ -188,35 +207,28 @@ function apply(res) {
   fill($('target'), res.config.staff);
   render();
 }
-function showTab(name) {
-  ['new', 'list'].forEach(function (t) {
-    $('view-' + t).hidden = t !== name;
-    $('tab-' + t).setAttribute('aria-selected', t === name);
-  });
-  window.scrollTo(0, 0);
-}
+function showForm(open) { $('view-new').classList.toggle('open', open); }
 function render() {
   var dept = $('deptFilter').value;
   var inDept = state.cases.filter(function (c) { return !dept || c.department === dept; });
-  var groups = {
-    open: inDept.filter(function (c) { return !c.doneDate; }),
-    done: inDept.filter(function (c) { return c.doneDate; }),
-    all: inDept
-  };
-  $('filters').replaceChildren.apply($('filters'), [['open', '未完工'], ['done', '已完工'], ['all', '全部']].map(function (f) {
-    var b = el('button', '', f[1] + ' ' + groups[f[0]].length);
-    b.setAttribute('aria-pressed', state.status === f[0]);
-    b.onclick = function () { state.status = f[0]; state.openId = null; render(); };
-    return b;
-  }));
-  var list = groups[state.status];
-  $('cases').replaceChildren.apply($('cases'), list.length ? list.map(card) : [el('div', 'empty', '沒有符合的案件')]);
+  var open = inDept.filter(function (c) { return !c.doneDate; });
+  var done = inDept.filter(function (c) { return c.doneDate; })
+    .sort(function (a, b) { return b.doneDate.localeCompare(a.doneDate); }); // 最近完工的在前
+  $('openTitle').textContent = '進行中 ' + open.length;
+  $('cases').replaceChildren.apply($('cases'), open.length ? open.map(card) : [el('div', 'empty', '目前沒有進行中的案件')]);
+  $('toggleDone').hidden = !done.length;
+  $('toggleDone').textContent = state.showDone ? '收起已結案' : '看已結案 ' + done.length;
+  $('toggleDone').setAttribute('aria-expanded', state.showDone);
+  $('doneCases').hidden = !state.showDone;
+  $('doneCases').replaceChildren.apply($('doneCases'), state.showDone ? done.slice(0, state.doneLimit).map(card) : []);
+  $('moreDone').hidden = !state.showDone || done.length <= state.doneLimit;
+  $('moreDone').textContent = '顯示更多（還有 ' + (done.length - state.doneLimit) + ' 筆）';
 }
 function card(c) {
   var done = !!c.doneDate;
   var n = el('article', 'case' + (done ? ' done' : '') + (c.id === state.newId ? ' new' : ''));
   var top = el('div', 'top');
-  top.append(el('span', '', c.department), el('span', 'badge', done ? '已完工' : '未完工'));
+  top.append(el('span', '', c.department), el('span', 'badge', done ? '已結案' : '進行中'));
   n.append(top, el('div', 'task', c.task), el('div', 'info', '派工：' + c.dispatcher + ' → ' + c.target));
   if (done) {
     n.append(el('div', 'info', showDate(c.startDate) + ' → ' + showDate(c.doneDate) + '（' + daysBetween(c.startDate, c.doneDate) + ' 天）'),
@@ -226,7 +238,7 @@ function card(c) {
   n.append(el('div', 'info', '發起：' + showDate(c.startDate) + '・已 ' + daysBetween(c.startDate, today()) + ' 天'));
   if (state.openId === c.id) n.append(finishForm(c));
   else {
-    var b = el('button', 'btn line wide', '填寫完工');
+    var b = el('button', 'btn line wide', '填寫結案');
     b.onclick = function () { state.openId = c.id; render(); };
     n.append(b);
   }
@@ -238,7 +250,7 @@ function finishForm(c) {
     '<div class="field"><label for="doneDate">完工日 <span class="req">*</span></label><input type="date" id="doneDate"></div>' +
     '<fieldset class="field"><legend>承辦人員（可多選） <span class="req">*</span></legend><div class="people"></div></fieldset>' +
     '<div class="field"><label for="others">其他承辦人</label><input id="others" maxlength="200" placeholder="多人用逗號隔開"></div>' +
-    '<div class="actions"><button type="button" class="btn line">取消</button><button class="btn">確認完工</button></div><div role="status"></div>';
+    '<div class="actions"><button type="button" class="btn line">取消</button><button class="btn">確認結案</button></div><div role="status"></div>';
   var date = f.querySelector('#doneDate'), box = f.lastElementChild;
   date.value = today(); date.min = c.startDate; date.max = today();
   state.config.staff.forEach(function (name) {
@@ -259,12 +271,13 @@ function finishForm(c) {
     btn.disabled = true; message(box, '', '');
     api('finish', { id: c.id, doneDate: date.value, assignees: names }).then(function (res) {
       state.openId = null; apply(res);
-      message($('listMsg'), '✓ 已完工：' + c.task, 'ok');
+      message($('listMsg'), '✓ 已結案：' + c.task, 'ok');
+      $('view-list').scrollIntoView();
     }).catch(function (err) {
       if (err.message === 'already_done' || err.message === 'not_found') {
         state.openId = null;
         return load().then(function () {
-          message($('listMsg'), '這筆案件已被其他人填寫完工或移除，已更新清單', 'err');
+          message($('listMsg'), '這筆案件已被其他人結案或移除，已更新清單', 'err');
         });
       }
       btn.disabled = false;
@@ -280,7 +293,8 @@ function load() {
   return api('list').then(function (res) { message($('listMsg'), '', ''); message($('formMsg'), '', ''); apply(res); })
     .catch(function () {
       var t = '資料載入失敗，請檢查網路後按「更新」';
-      message($('listMsg'), t, 'err'); showTab('list');
+      message($('listMsg'), t, 'err');
+      if (!state.cases.length) $('cases').replaceChildren();
     }).then(function () { $('reload').disabled = false; });
 }
 $('form').onsubmit = function (e) {
@@ -299,16 +313,18 @@ $('form').onsubmit = function (e) {
   btn.disabled = true; btn.textContent = '送出中...'; message($('formMsg'), '', '');
   api('create', data).then(function (res) {
     pendingId = null; $('task').value = ''; $('target').value = ''; $('startDate').value = today();
-    state.newId = data.id; state.status = 'open'; state.openId = null; $('deptFilter').value = '';
-    apply(res); showTab('list');
+    state.newId = data.id; state.openId = null; $('deptFilter').value = '';
+    apply(res); showForm(false); window.scrollTo(0, 0);
     message($('listMsg'), '✓ 立案成功', 'ok');
   }).catch(function () {
     message($('formMsg'), '沒有確認到送出成功，內容已保留，請檢查網路後再按一次', 'err');
   }).then(function () { btn.disabled = false; btn.textContent = '送出'; });
 };
-$('tab-new').onclick = function () { showTab('new'); };
-$('tab-list').onclick = function () { showTab('list'); };
-$('deptFilter').onchange = function () { state.openId = null; render(); };
+$('openForm').onclick = function () { showForm(true); $('department').focus(); };
+$('closeForm').onclick = function () { showForm(false); };
+$('toggleDone').onclick = function () { state.showDone = !state.showDone; state.doneLimit = DONE_PAGE; render(); };
+$('moreDone').onclick = function () { state.doneLimit += DONE_PAGE; render(); };
+$('deptFilter').onchange = function () { state.openId = null; state.doneLimit = DONE_PAGE; render(); };
 $('reload').onclick = load;
 $('demo').hidden = !!GAS_URL;
 $('startDate').value = today();
