@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工程檢修派工</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { font-family: Arial, "Microsoft JhengHei", sans-serif; background: #f0f4f8; color: #222; padding: 24px 16px; }
+.page { max-width: 620px; margin: 0 auto; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.1); padding: 0 24px 28px; }
+header { position: sticky; top: 0; z-index: 5; background: #fff; padding-top: 16px; margin-bottom: 18px; border-radius: 10px 10px 0 0; }
+h1 { margin-bottom: 10px; font-size: 26px; color: #1a73e8; line-height: 1.3; }
+.demo { background: #fff4ce; color: #6b4e00; font-size: 13px; padding: 8px 10px; border-radius: 5px; margin-bottom: 8px; }
+.tabs { display: flex; border-bottom: 2px solid #e8f0fe; }
+.tabs button { flex: 1; min-height: 48px; padding: 6px; border: 0; background: none; font: inherit; font-weight: bold; color: #5f6368; border-bottom: 3px solid transparent; margin-bottom: -2px; cursor: pointer; }
+.tabs button[aria-selected=true] { color: #1a73e8; border-color: #1a73e8; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.field { margin-bottom: 14px; min-width: 0; }
+label, legend { display: block; font-size: 14px; font-weight: bold; color: #333; margin-bottom: 5px; }
+fieldset { border: 0; min-width: 0; }
+.req { color: #d93025; }
+input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #bbb; border-radius: 5px; font: inherit; font-size: 16px; color: #222; background: #fff; }
+textarea { min-height: 84px; resize: vertical; }
+:focus-visible { outline: 2px solid #1a73e8; outline-offset: 1px; }
+.btn { min-height: 46px; padding: 10px 16px; border: 1px solid #1a73e8; border-radius: 5px; background: #1a73e8; color: #fff; font: inherit; font-size: 16px; cursor: pointer; }
+.btn.wide { width: 100%; }
+.btn.line { background: #fff; color: #1a73e8; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.msg { margin-top: 12px; padding: 11px 13px; border-radius: 5px; font-size: 15px; line-height: 1.5; }
+#listMsg.msg { margin: 0 0 12px; }
+.msg.ok { background: #e6f4ea; color: #137333; }
+.msg.err { background: #fce8e6; color: #b3261e; }
+.filters { display: flex; gap: 8px; margin-bottom: 12px; }
+.filters button { flex: 1; min-height: 46px; padding: 5px; border: 1px solid #ccc; border-radius: 5px; background: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.filters button[aria-pressed=true] { background: #e8f0fe; border-color: #1a73e8; color: #174ea6; font-weight: bold; }
+.tools { display: flex; gap: 8px; margin-bottom: 14px; }
+.tools select { flex: 1; min-width: 0; }
+.case { border: 1px solid #dadce0; border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+.case.new { border-color: #1a73e8; box-shadow: 0 0 0 2px #d2e3fc; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; color: #555; }
+.badge { flex-shrink: 0; font-size: 13px; font-weight: bold; padding: 4px 9px; border-radius: 5px; background: #fff4ce; color: #6b4e00; }
+.done .badge { background: #e6f4ea; color: #137333; }
+.task { font-size: 18px; font-weight: bold; line-height: 1.45; margin: 6px 0 8px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.info { font-size: 14px; line-height: 1.7; color: #444; overflow-wrap: anywhere; }
+.case > .btn { margin-top: 12px; }
+.finish { margin-top: 14px; padding: 14px; background: #eaf3fd; border-radius: 6px; }
+.people { display: flex; flex-wrap: wrap; gap: 8px; }
+.people label { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 12px; margin: 0; background: #fff; border: 1px solid #bbb; border-radius: 5px; font-weight: normal; font-size: 15px; cursor: pointer; }
+.people input { width: 18px; min-height: 0; height: 18px; }
+.actions { display: flex; gap: 8px; }
+.actions .btn { flex: 1; }
+.empty { text-align: center; color: #555; padding: 32px 10px; line-height: 1.6; }
+@media (max-width: 540px) {
+  body { padding: 0; background: #fff; }
+  .page { padding: 0 16px 28px; box-shadow: none; border-radius: 0; }
+  form .row { grid-template-columns: 1fr; gap: 0; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>工程檢修派工</h1>
+    <div class="demo" id="demo" hidden>預覽版：以下為示範資料，重新整理後就會還原</div>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-new" aria-controls="view-new" aria-selected="true">立案</button>
+      <button role="tab" id="tab-list" aria-controls="view-list" aria-selected="false">案件近況</button>
+    </div>
+  </header>
+
+  <section id="view-new" role="tabpanel" aria-labelledby="tab-new">
+    <form id="form" novalidate>
+      <div class="row">
+        <div class="field"><label for="department">部門 <span class="req">*</span></label>
+          <select id="department"><option value="">-- 請選擇</option></select></div>
+        <div class="field"><label for="dispatcher">派工人員 <span class="req">*</span></label>
+          <input id="dispatcher" maxlength="50" placeholder="請輸入姓名"></div>
+      </div>
+      <div class="field"><label for="task">任務簡述 <span class="req">*</span></label>
+        <textarea id="task" maxlength="300" placeholder="例：加裝5F風扇"></textarea></div>
+      <div class="row">
+        <div class="field"><label for="startDate">發起日 <span class="req">*</span></label>
+          <input type="date" id="startDate"></div>
+        <div class="field"><label for="target">派發對象 <span class="req">*</span></label>
+          <select id="target"><option value="">-- 請選擇</option></select></div>
+      </div>
+      <button class="btn wide" id="submit">送出</button>
+      <div id="formMsg" role="status"></div>
+    </form>
+  </section>
+
+  <section id="view-list" role="tabpanel" aria-labelledby="tab-list" hidden>
+    <div class="filters" id="filters"></div>
+    <div class="tools">
+      <select id="deptFilter" aria-label="部門"><option value="">全部部門</option></select>
+      <button class="btn line" id="reload">更新</button>
+    </div>
+    <div id="listMsg" role="status"></div>
+    <div id="cases"></div>
+  </section>
+</main>
+
+<script>
+// 部署 GAS 後把網址填在這裡；留空時使用示範資料
+var GAS_URL = '';
+
+var $ = function (id) { return document.getElementById(id); };
+var state = { config: { departments: [], staff: [] }, cases: [], status: 'open', openId: null, newId: null };
+var pendingId = null; // 同一張單重送時沿用同一個 id，後端可據此避免重複立案
+
+function el(tag, cls, text) {
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function dateStr(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function today() { return dateStr(new Date()); }
+function daysBetween(a, b) { if (!a || !b) return '-'; return Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 864e5)); }
+function showDate(s) { return s ? s.replace(/-/g, '/') : '-'; }
+function message(box, text, type) {
+  box.className = text ? 'msg ' + type : '';
+  box.textContent = text;
+}
+function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+/* ---------- 示範資料 ---------- */
+var demo = (function () {
+  function ago(n) { var d = new Date(); d.setDate(d.getDate() - n); return dateStr(d); }
+  return {
+    config: {
+      departments: ['平織課', '針織課', '染整課', '整理一課', '整理二課', '倉管課', '品研部', '廠務部', '其他部門'],
+      staff: ['工務甲', '工務乙', '工務丙', '工務丁']
+    },
+    cases: [
+      { id: 'd1', department: '廠務部', dispatcher: '謝子丑', task: '空污檢測平台', startDate: ago(4), target: '工務甲', doneDate: '', assignees: [] },
+      { id: 'd2', department: '平織課', dispatcher: '王一二', task: '加裝堆高機充電座', startDate: ago(27), target: '工務甲', doneDate: ago(13), assignees: ['工務甲', '工務丙', '平織課同仁'] },
+      { id: 'd3', department: '倉管課', dispatcher: '張甲乙', task: '加裝5F風扇', startDate: ago(56), target: '工務乙', doneDate: '', assignees: [] }
+    ]
+  };
+})();
+function demoApi(action, data) {
+  return new Promise(function (resolve, reject) {
+    setTimeout(function () {
+      if (action === 'create') demo.cases.unshift(Object.assign({ doneDate: '', assignees: [] }, data));
+      if (action === 'finish') {
+        var c = demo.cases.find(function (x) { return x.id === data.id; });
+        if (!c) return reject(new Error('not found'));
+        c.doneDate = data.doneDate; c.assignees = data.assignees;
+      }
+      resolve(JSON.parse(JSON.stringify({ success: true, config: demo.config, cases: demo.cases })));
+    }, 300);
+  });
+}
+
+/* ---------- 連線：每個動作都回傳 {success, config, cases}，cases 新的在前 ---------- */
+function api(action, data) {
+  if (!GAS_URL) return demoApi(action, data);
+  return new Promise(function (resolve, reject) {
+    var name = 'cb_' + newId(), s = document.createElement('script');
+    var timer = setTimeout(function () { finish(new Error('timeout')); }, 30000);
+    function finish(err, res) {
+      clearTimeout(timer); s.remove();
+      window[name] = function () {}; // 逾時後才到的回應直接忽略
+      if (err) reject(err); else if (!res || !res.success) reject(new Error(res && res.error)); else resolve(res);
+    }
+    window[name] = function (res) { finish(null, res); };
+    s.onerror = function () { finish(new Error('network')); };
+    s.src = GAS_URL + '?action=' + action + '&callback=' + name + '&data=' + encodeURIComponent(JSON.stringify(data || {}));
+    document.head.appendChild(s);
+  });
+}
+
+/* ---------- 畫面 ---------- */
+function fill(select, items) {
+  var keep = select.value;
+  while (select.options.length > 1) select.remove(1);
+  items.forEach(function (x) { select.add(new Option(x, x)); });
+  select.value = items.indexOf(keep) >= 0 ? keep : '';
+}
+function apply(res) {
+  state.config = res.config; state.cases = res.cases;
+  fill($('department'), res.config.departments);
+  fill($('deptFilter'), res.config.departments);
+  fill($('target'), res.config.staff);
+  render();
+}
+function showTab(name) {
+  ['new', 'list'].forEach(function (t) {
+    $('view-' + t).hidden = t !== name;
+    $('tab-' + t).setAttribute('aria-selected', t === name);
+  });
+  window.scrollTo(0, 0);
+}
+function render() {
+  var dept = $('deptFilter').value;
+  var inDept = state.cases.filter(function (c) { return !dept || c.department === dept; });
+  var groups = {
+    open: inDept.filter(function (c) { return !c.doneDate; }),
+    done: inDept.filter(function (c) { return c.doneDate; }),
+    all: inDept
+  };
+  $('filters').replaceChildren.apply($('filters'), [['open', '未完工'], ['done', '已完工'], ['all', '全部']].map(function (f) {
+    var b = el('button', '', f[1] + ' ' + groups[f[0]].length);
+    b.setAttribute('aria-pressed', state.status === f[0]);
+    b.onclick = function () { state.status = f[0]; state.openId = null; render(); };
+    return b;
+  }));
+  var list = groups[state.status];
+  $('cases').replaceChildren.apply($('cases'), list.length ? list.map(card) : [el('div', 'empty', '沒有符合的案件')]);
+}
+function card(c) {
+  var done = !!c.doneDate;
+  var n = el('article', 'case' + (done ? ' done' : '') + (c.id === state.newId ? ' new' : ''));
+  var top = el('div', 'top');
+  top.append(el('span', '', c.department), el('span', 'badge', done ? '已完工' : '未完工'));
+  n.append(top, el('div', 'task', c.task), el('div', 'info', '派工：' + c.dispatcher + ' → ' + c.target));
+  if (done) {
+    n.append(el('div', 'info', showDate(c.startDate) + ' → ' + showDate(c.doneDate) + '（' + daysBetween(c.startDate, c.doneDate) + ' 天）'),
+      el('div', 'info', '承辦：' + c.assignees.join('、')));
+    return n;
+  }
+  n.append(el('div', 'info', '發起：' + showDate(c.startDate) + '・已 ' + daysBetween(c.startDate, today()) + ' 天'));
+  if (state.openId === c.id) n.append(finishForm(c));
+  else {
+    var b = el('button', 'btn line wide', '填寫完工');
+    b.onclick = function () { state.openId = c.id; render(); };
+    n.append(b);
+  }
+  return n;
+}
+function finishForm(c) {
+  var f = el('form', 'finish'); f.noValidate = true;
+  f.innerHTML =
+    '<div class="field"><label for="doneDate">完工日 <span class="req">*</span></label><input type="date" id="doneDate"></div>' +
+    '<fieldset class="field"><legend>承辦人員（可多選） <span class="req">*</span></legend><div class="people"></div></fieldset>' +
+    '<div class="field"><label for="others">其他承辦人</label><input id="others" maxlength="200" placeholder="多人用逗號隔開"></div>' +
+    '<div class="actions"><button type="button" class="btn line">取消</button><button class="btn">確認完工</button></div><div role="status"></div>';
+  var date = f.querySelector('#doneDate'), box = f.lastElementChild;
+  date.value = today(); date.min = c.startDate; date.max = today();
+  state.config.staff.forEach(function (name) {
+    var l = el('label'), i = el('input');
+    i.type = 'checkbox'; i.value = name; i.checked = name === c.target;
+    l.append(i, name); f.querySelector('.people').append(l);
+  });
+  f.querySelector('[type=button]').onclick = function () { state.openId = null; render(); };
+  f.onsubmit = function (e) {
+    e.preventDefault();
+    var names = Array.from(f.querySelectorAll('.people input:checked'), function (i) { return i.value; })
+      .concat(f.querySelector('#others').value.split(/[,，、;；\n]/).map(function (s) { return s.trim(); }).filter(Boolean));
+    names = Array.from(new Set(names));
+    if (!date.value || !names.length) return message(box, '請填完工日，並至少選一位承辦人員', 'err');
+    if (date.value < c.startDate) return message(box, '完工日不能早於發起日', 'err');
+    if (date.value > today()) return message(box, '完工日不能是未來日期', 'err');
+    var btn = f.querySelector('.actions .btn:last-child');
+    btn.disabled = true; message(box, '', '');
+    api('finish', { id: c.id, doneDate: date.value, assignees: names }).then(function (res) {
+      state.openId = null; apply(res);
+      message($('listMsg'), '✓ 已完工：' + c.task, 'ok');
+    }).catch(function (err) {
+      if (err.message === 'already_done' || err.message === 'not_found') {
+        state.openId = null;
+        return load().then(function () {
+          message($('listMsg'), '這筆案件已被其他人填寫完工或移除，已更新清單', 'err');
+        });
+      }
+      btn.disabled = false;
+      message(box, '沒有確認到存檔成功，請檢查網路後再按一次', 'err');
+    });
+  };
+  return f;
+}
+
+/* ---------- 操作 ---------- */
+function load() {
+  $('reload').disabled = true;
+  return api('list').then(function (res) { message($('listMsg'), '', ''); message($('formMsg'), '', ''); apply(res); })
+    .catch(function () {
+      var t = '資料載入失敗，請檢查網路後按「更新」';
+      message($('listMsg'), t, 'err'); showTab('list');
+    }).then(function () { $('reload').disabled = false; });
+}
+$('form').onsubmit = function (e) {
+  e.preventDefault();
+  var data = {};
+  var ids = ['department', 'dispatcher', 'task', 'startDate', 'target'];
+  for (var i = 0; i < ids.length; i++) {
+    data[ids[i]] = $(ids[i]).value.trim();
+    if (!data[ids[i]]) {
+      $(ids[i]).focus();
+      return message($('formMsg'), '請填寫所有必填欄位', 'err');
+    }
+  }
+  data.id = pendingId = pendingId || newId();
+  var btn = $('submit');
+  btn.disabled = true; btn.textContent = '送出中...'; message($('formMsg'), '', '');
+  api('create', data).then(function (res) {
+    pendingId = null; $('task').value = ''; $('target').value = ''; $('startDate').value = today();
+    state.newId = data.id; state.status = 'open'; state.openId = null; $('deptFilter').value = '';
+    apply(res); showTab('list');
+    message($('listMsg'), '✓ 立案成功', 'ok');
+  }).catch(function () {
+    message($('formMsg'), '沒有確認到送出成功，內容已保留，請檢查網路後再按一次', 'err');
+  }).then(function () { btn.disabled = false; btn.textContent = '送出'; });
+};
+$('tab-new').onclick = function () { showTab('new'); };
+$('tab-list').onclick = function () { showTab('list'); };
+$('deptFilter').onchange = function () { state.openId = null; render(); };
+$('reload').onclick = load;
+$('demo').hidden = !!GAS_URL;
+$('startDate').value = today();
+load();
+</script>
+</body>
+</html>
